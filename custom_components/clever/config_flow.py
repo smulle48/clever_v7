@@ -12,9 +12,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import CleverApi, CleverApiError
 from .const import (
-    CONF_BACKEND_API_KEY,
     CONF_EMAIL,
-    CONF_FIREBASE_API_KEY,
     CONF_PASSWORD,
     DOMAIN,
 )
@@ -57,16 +55,6 @@ class CleverConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         )
                     ),
                     vol.Required(CONF_PASSWORD): selector.TextSelector(
-                        selector.TextSelectorConfig(
-                            type=selector.TextSelectorType.PASSWORD
-                        )
-                    ),
-                    vol.Required(CONF_FIREBASE_API_KEY): selector.TextSelector(
-                        selector.TextSelectorConfig(
-                            type=selector.TextSelectorType.PASSWORD
-                        )
-                    ),
-                    vol.Required(CONF_BACKEND_API_KEY): selector.TextSelector(
                         selector.TextSelectorConfig(
                             type=selector.TextSelectorType.PASSWORD
                         )

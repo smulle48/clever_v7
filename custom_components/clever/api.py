@@ -12,7 +12,9 @@ import aiohttp
 from homeassistant.exceptions import HomeAssistantError
 
 from .const import (
+    BACKEND_API_KEY,
     BACKEND_API_BASE,
+    FIREBASE_API_KEY,
     FIREBASE_REFRESH_URL,
     FIREBASE_SIGN_IN_URL,
     REQUEST_HEADERS,
@@ -37,8 +39,7 @@ class CleverApi:
         self._session = session
         self._email = credentials["email"]
         self._password = credentials["password"]
-        self._firebase_api_key = credentials["firebase_api_key"]
-        self._backend_api_key = credentials["backend_api_key"]
+        self._firebase_api_key = FIREBASE_API_KEY
         self._id_token: str | None = None
         self._refresh_token: str | None = None
         self._expires_at = 0.0
@@ -79,7 +80,7 @@ class CleverApi:
         headers = {
             **REQUEST_HEADERS,
             "authorization": f"Bearer {await self._async_get_id_token()}",
-            "x-api-key": self._backend_api_key,
+            "x-api-key": BACKEND_API_KEY,
         }
         return await self._async_json_request(
             method, f"{BACKEND_API_BASE}{path}", headers=headers
