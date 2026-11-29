@@ -11,6 +11,19 @@ CONF_PASSWORD: Final = "password"
 FIREBASE_API_KEY: Final = "AIzaSyCclOhPIonDgWAZoWfn3zInCB-G6h4aD-0"
 BACKEND_API_KEY: Final = "Basic bW9iaWxlYXBwOmFwaWtleQ=="
 
+FIREBASE_REQUEST_HEADERS: Final = {
+    "accept": "*/*",
+    "content-type": "application/json",
+    "x-client-version": "iOS/FirebaseSDK/13.1.1/FirebaseCore-iOS",
+    "x-ios-bundle-identifier": "com.clever.cleverapp",
+    "accept-language": "da",
+    "user-agent": (
+        "FirebaseAuth.iOS/13.1.1 com.clever.cleverapp/26.44.1 "
+        "iPhone/27.2.1 hw/iPhone14_7"
+    ),
+    "x-firebase-gmpid": "1:59507274536:ios:b44d817d7acda1f8b4161d",
+}
+
 REQUEST_HEADERS: Final = {
     "accept": "*/*",
     "content-type": "application/json",
