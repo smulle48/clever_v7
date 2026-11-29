@@ -1,19 +1,25 @@
-"""Clever intelligent charging switches."""
+"""Clever charging action buttons."""
 
 from __future__ import annotations
 
 from collections.abc import Mapping
 from typing import Any
 
-from homeassistant.components.switch import SwitchEntity
+from homeassistant.components.button import ButtonEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.restore_state import RestoreEntity
 
 from .api import CleverApi
 from .const import DOMAIN
+
+BUTTON_ACTIONS = (
+    ("unboost", "Unboost", None),
+    ("boost", "Boost", None),
+    ("timebox-boost-60", "Timebox boost (60 min)", 60),
+    ("timebox-boost-180", "Timebox boost (180 min)", 180),
+)
 
 
 async def async_setup_entry(
@@ -21,12 +27,13 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up switches for discovered charge point connectors."""
+    """Set up charging action buttons for discovered connectors."""
     entry_data = hass.data[DOMAIN][entry.entry_id]
     api: CleverApi = entry_data["api"]
     entities = [
-        CleverIntelligentChargingSwitch(api, connector)
+        CleverChargingButton(api, connector, action, name, duration)
         for connector in _extract_connectors(entry_data["profiles"])
+        for action, name, duration in BUTTON_ACTIONS
     ]
     async_add_entities(entities)
 
@@ -62,24 +69,27 @@ def _extract_connectors(profiles: list[dict[str, Any]]) -> list[dict[str, str]]:
     return list(connectors.values())
 
 
-class CleverIntelligentChargingSwitch(RestoreEntity, SwitchEntity):
-    """Switch for Intelligent charging on a Clever connector."""
-
-    _attr_assumed_state = True
+class CleverChargingButton(ButtonEntity):
+    """A Clever boost action for one charge point connector."""
 
     def __init__(
-        self, api: CleverApi, connector: dict[str, str]
+        self,
+        api: CleverApi,
+        connector: dict[str, str],
+        action: str,
+        name: str,
+        duration_minutes: int | None,
     ) -> None:
         self._api = api
         self._charge_point_id = connector["charge_point_id"]
         self._connector_id = connector["connector_id"]
-        self._is_on = False
+        self._action = action
+        self._duration_minutes = duration_minutes
         self._attr_name = (
-            f"Intelligent charging "
-            f"({self._charge_point_id}/{self._connector_id})"
+            f"{name} ({self._charge_point_id}/{self._connector_id})"
         )
         self._attr_unique_id = (
-            f"{DOMAIN}_{self._charge_point_id}_{self._connector_id}"
+            f"{DOMAIN}_{self._charge_point_id}_{self._connector_id}_{action}"
         )
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, self._charge_point_id)},
@@ -88,29 +98,19 @@ class CleverIntelligentChargingSwitch(RestoreEntity, SwitchEntity):
             model="Charging point",
         )
 
-    @property
-    def is_on(self) -> bool:
-        """Return the last state requested through Home Assistant."""
-        return self._is_on
-
-    async def async_added_to_hass(self) -> None:
-        """Restore the last requested state after a Home Assistant restart."""
-        await super().async_added_to_hass()
-        if (last_state := await self.async_get_last_state()) is not None:
-            self._is_on = last_state.state == "on"
-
-    async def async_turn_on(self, **kwargs: Any) -> None:
-        """Enable Intelligent charging."""
-        await self._api.async_set_boost(
-            self._charge_point_id, self._connector_id, True
-        )
-        self._is_on = True
-        self.async_write_ha_state()
-
-    async def async_turn_off(self, **kwargs: Any) -> None:
-        """Disable Intelligent charging."""
-        await self._api.async_set_boost(
-            self._charge_point_id, self._connector_id, False
-        )
-        self._is_on = False
-        self.async_write_ha_state()
+    async def async_press(self) -> None:
+        """Run this charging action."""
+        if self._action == "unboost":
+            await self._api.async_unboost(
+                self._charge_point_id, self._connector_id
+            )
+        elif self._action == "boost":
+            await self._api.async_boost(
+                self._charge_point_id, self._connector_id
+            )
+        elif self._duration_minutes is not None:
+            await self._api.async_timebox_boost(
+                self._charge_point_id,
+                self._connector_id,
+                self._duration_minutes,
+            )
