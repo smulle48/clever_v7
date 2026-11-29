@@ -23,13 +23,15 @@ Base URL: `https://mobileapp-backend.clever.dk/api/v6`
 | Method | URL | Purpose |
 | --- | --- | --- |
 | `GET` | `https://mobileapp-backend.clever.dk/api/v6/chargingprofiles` | Discover charge points and connector IDs. |
-| `POST` | `https://mobileapp-backend.clever.dk/api/v6/smartcharging/chargepoints/{chargePointId}/connectors/{connectorId}/boost` | Enable Intelligent charging indefinitely. |
-| `POST` | `https://mobileapp-backend.clever.dk/api/v6/smartcharging/chargepoints/{chargePointId}/connectors/{connectorId}/timebox-boost?durationInMinutes={durationInMinutes}` | Enable Intelligent charging for a specified duration. Observed in the app; the current switch does not use this endpoint. |
-| `POST` | `https://mobileapp-backend.clever.dk/api/v6/smartcharging/chargepoints/{chargePointId}/connectors/{connectorId}/unboost` | Disable Intelligent charging. |
+| `POST` | `https://mobileapp-backend.clever.dk/api/v6/smartcharging/chargepoints/{chargePointId}/connectors/{connectorId}/boost` | Boost button. |
+| `POST` | `https://mobileapp-backend.clever.dk/api/v6/smartcharging/chargepoints/{chargePointId}/connectors/{connectorId}/timebox-boost?durationInMinutes=60` | 60-minute timebox boost button. |
+| `POST` | `https://mobileapp-backend.clever.dk/api/v6/smartcharging/chargepoints/{chargePointId}/connectors/{connectorId}/timebox-boost?durationInMinutes=180` | 180-minute timebox boost button. |
+| `POST` | `https://mobileapp-backend.clever.dk/api/v6/smartcharging/chargepoints/{chargePointId}/connectors/{connectorId}/unboost` | Unboost button. |
 
 The backend requests use a Firebase ID token in the `Authorization` header and
-the app's fixed `x-api-key` header. The profile response does not provide boost
-state, so the Home Assistant switch tracks its last requested state.
+the app's fixed `x-api-key` header. Clever manages the single active charging
+mode. Home Assistant buttons send actions without tracking or displaying the
+active mode, which the profile response does not expose.
 
 ## Repository
 

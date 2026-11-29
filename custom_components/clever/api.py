@@ -22,6 +22,7 @@ from .urls import (
     FIREBASE_REFRESH_URL,
     FIREBASE_SIGN_IN_URL,
     SMART_CHARGING_BOOST_URL,
+    SMART_CHARGING_TIMEBOX_BOOST_URL,
     SMART_CHARGING_UNBOOST_URL,
 )
 
@@ -64,20 +65,44 @@ class CleverApi:
             )
         return data
 
-    async def async_set_boost(
-        self, charge_point_id: str, connector_id: str, enabled: bool
+    async def async_boost(
+        self, charge_point_id: str, connector_id: str
     ) -> None:
-        """Enable or disable intelligent charging for a connector."""
-        url_template = (
-            SMART_CHARGING_BOOST_URL if enabled else SMART_CHARGING_UNBOOST_URL
-        )
-        url = url_template.format(
+        """Trigger an indefinite boost."""
+        url = SMART_CHARGING_BOOST_URL.format(
             charge_point_id=quote(charge_point_id, safe=""),
             connector_id=quote(connector_id, safe=""),
         )
+        await self._async_post_action(url)
+
+    async def async_unboost(
+        self, charge_point_id: str, connector_id: str
+    ) -> None:
+        """Stop the current boost."""
+        url = SMART_CHARGING_UNBOOST_URL.format(
+            charge_point_id=quote(charge_point_id, safe=""),
+            connector_id=quote(connector_id, safe=""),
+        )
+        await self._async_post_action(url)
+
+    async def async_timebox_boost(
+        self, charge_point_id: str, connector_id: str, duration_minutes: int
+    ) -> None:
+        """Trigger a boost for 60 or 180 minutes."""
+        if duration_minutes not in (60, 180):
+            raise ValueError("Boost duration must be 60 or 180 minutes")
+        url = SMART_CHARGING_TIMEBOX_BOOST_URL.format(
+            charge_point_id=quote(charge_point_id, safe=""),
+            connector_id=quote(connector_id, safe=""),
+            duration_in_minutes=duration_minutes,
+        )
+        await self._async_post_action(url)
+
+    async def _async_post_action(self, url: str) -> None:
+        """POST a charging action and require the backend's accepted response."""
         response = await self._async_backend_request("POST", url)
         if response.get("status") is not True or response.get("data") != "Accepted":
-            raise CleverApiError("Clever did not accept the intelligent charging request")
+            raise CleverApiError("Clever did not accept the charging action")
 
     async def _async_backend_request(self, method: str, url: str) -> dict[str, Any]:
         """Send an authenticated request to the Clever backend."""

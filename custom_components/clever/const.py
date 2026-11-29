@@ -3,7 +3,7 @@
 from typing import Final
 
 DOMAIN: Final = "clever"
-PLATFORMS: Final = ["switch"]
+PLATFORMS: Final = ["button"]
 
 CONF_EMAIL: Final = "email"
 CONF_PASSWORD: Final = "password"
