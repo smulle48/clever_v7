@@ -13,11 +13,15 @@ from homeassistant.exceptions import HomeAssistantError
 
 from .const import (
     BACKEND_API_KEY,
-    BACKEND_API_BASE,
     FIREBASE_API_KEY,
+    REQUEST_HEADERS,
+)
+from .urls import (
+    CHARGING_PROFILES_URL,
     FIREBASE_REFRESH_URL,
     FIREBASE_SIGN_IN_URL,
-    REQUEST_HEADERS,
+    SMART_CHARGING_BOOST_URL,
+    SMART_CHARGING_UNBOOST_URL,
 )
 
 
@@ -47,7 +51,7 @@ class CleverApi:
 
     async def async_get_profiles(self) -> list[dict[str, Any]]:
         """Fetch charging profiles used to discover charge point connectors."""
-        response = await self._async_backend_request("GET", "/chargingprofiles")
+        response = await self._async_backend_request("GET", CHARGING_PROFILES_URL)
         data = response.get("data")
         if (
             response.get("status") is not True
@@ -63,19 +67,18 @@ class CleverApi:
         self, charge_point_id: str, connector_id: str, enabled: bool
     ) -> None:
         """Enable or disable intelligent charging for a connector."""
-        action = "boost" if enabled else "unboost"
-        path = (
-            "/smartcharging/chargepoints/"
-            f"{quote(charge_point_id, safe='')}/connectors/"
-            f"{quote(connector_id, safe='')}/{action}"
+        url_template = (
+            SMART_CHARGING_BOOST_URL if enabled else SMART_CHARGING_UNBOOST_URL
         )
-        response = await self._async_backend_request("POST", path)
+        url = url_template.format(
+            charge_point_id=quote(charge_point_id, safe=""),
+            connector_id=quote(connector_id, safe=""),
+        )
+        response = await self._async_backend_request("POST", url)
         if response.get("status") is not True or response.get("data") != "Accepted":
             raise CleverApiError("Clever did not accept the intelligent charging request")
 
-    async def _async_backend_request(
-        self, method: str, path: str
-    ) -> dict[str, Any]:
+    async def _async_backend_request(self, method: str, url: str) -> dict[str, Any]:
         """Send an authenticated request to the Clever backend."""
         headers = {
             **REQUEST_HEADERS,
@@ -83,7 +86,7 @@ class CleverApi:
             "x-api-key": BACKEND_API_KEY,
         }
         return await self._async_json_request(
-            method, f"{BACKEND_API_BASE}{path}", headers=headers
+            method, url, headers=headers
         )
 
     async def _async_get_id_token(self) -> str:
@@ -113,8 +116,9 @@ class CleverApi:
         """Sign in with the configured Firebase email and password."""
         response = await self._async_json_request(
             "POST",
-            FIREBASE_SIGN_IN_URL,
-            params={"key": self._firebase_api_key},
+            FIREBASE_SIGN_IN_URL.format(
+                api_key=quote(self._firebase_api_key, safe="")
+            ),
             json={
                 "email": self._email,
                 "password": self._password,
@@ -134,8 +138,9 @@ class CleverApi:
             raise CleverApiError("No Firebase refresh token is available")
         response = await self._async_json_request(
             "POST",
-            FIREBASE_REFRESH_URL,
-            params={"key": self._firebase_api_key},
+            FIREBASE_REFRESH_URL.format(
+                api_key=quote(self._firebase_api_key, safe="")
+            ),
             data={
                 "grant_type": "refresh_token",
                 "refresh_token": self._refresh_token,

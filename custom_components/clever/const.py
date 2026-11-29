@@ -10,11 +10,6 @@ CONF_PASSWORD: Final = "password"
 
 FIREBASE_API_KEY: Final = "AIzaSyCclOhPIonDgWAZoWfn3zInCB-G6h4aD-0"
 BACKEND_API_KEY: Final = "Basic bW9iaWxlYXBwOmFwaWtleQ=="
-BACKEND_API_BASE: Final = "https://mobileapp-backend.clever.dk/api/v6"
-FIREBASE_SIGN_IN_URL: Final = (
-    "https://www.googleapis.com/identitytoolkit/v3/relyingparty/verifyPassword"
-)
-FIREBASE_REFRESH_URL: Final = "https://securetoken.googleapis.com/v1/token"
 
 REQUEST_HEADERS: Final = {
     "accept": "*/*",
