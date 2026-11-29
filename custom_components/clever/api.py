@@ -6,7 +6,7 @@ import asyncio
 import time
 from collections.abc import Mapping
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import aiohttp
 from homeassistant.exceptions import HomeAssistantError
@@ -14,6 +14,7 @@ from homeassistant.exceptions import HomeAssistantError
 from .const import (
     BACKEND_API_KEY,
     FIREBASE_API_KEY,
+    FIREBASE_REQUEST_HEADERS,
     REQUEST_HEADERS,
 )
 from .urls import (
@@ -119,6 +120,7 @@ class CleverApi:
             FIREBASE_SIGN_IN_URL.format(
                 api_key=quote(self._firebase_api_key, safe="")
             ),
+            headers=FIREBASE_REQUEST_HEADERS,
             json={
                 "email": self._email,
                 "password": self._password,
@@ -141,6 +143,7 @@ class CleverApi:
             FIREBASE_REFRESH_URL.format(
                 api_key=quote(self._firebase_api_key, safe="")
             ),
+            headers=FIREBASE_REQUEST_HEADERS,
             data={
                 "grant_type": "refresh_token",
                 "refresh_token": self._refresh_token,
@@ -187,8 +190,26 @@ class CleverApi:
                 data=data,
             ) as response:
                 if response.status >= 400:
+                    error_code = None
+                    try:
+                        error_response = await response.json(content_type=None)
+                    except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
+                        error_response = None
+                    if isinstance(error_response, dict):
+                        error = error_response.get("error")
+                        if isinstance(error, dict):
+                            candidate = error.get("message")
+                            if (
+                                isinstance(candidate, str)
+                                and candidate.isascii()
+                                and candidate.replace("_", "").isalnum()
+                                and candidate == candidate.upper()
+                            ):
+                                error_code = candidate
+                    host = urlsplit(url).hostname or "API"
+                    detail = f" ({error_code})" if error_code else ""
                     raise CleverApiError(
-                        f"API request failed with HTTP {response.status}",
+                        f"{host} returned HTTP {response.status}{detail}",
                         status=response.status,
                     )
                 result = await response.json(content_type=None)

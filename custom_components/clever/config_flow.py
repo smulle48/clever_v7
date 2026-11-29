@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 import voluptuous as vol
@@ -16,6 +17,8 @@ from .const import (
     CONF_PASSWORD,
     DOMAIN,
 )
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class CleverConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -36,6 +39,7 @@ class CleverConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             try:
                 await _async_validate_credentials(self.hass, user_input)
             except CleverApiError as err:
+                _LOGGER.warning("Clever setup API request failed: %s", err)
                 errors["base"] = "cannot_connect"
                 if err.status in (400, 401, 403):
                     errors["base"] = "invalid_auth"
