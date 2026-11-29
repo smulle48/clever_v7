@@ -3,18 +3,16 @@
     "step": {
       "user": {
         "title": "Connect to Clever",
-        "description": "Enter your Firebase sign-in details and the API keys used by the Clever mobile app. The backend API key must include its authorization scheme, for example `Basic ...`.",
+        "description": "Enter your Clever account email and password.",
         "data": {
           "email": "Email",
-          "password": "Password",
-          "firebase_api_key": "Firebase API key",
-          "backend_api_key": "Clever backend API key"
+          "password": "Password"
         }
       }
     },
     "error": {
       "cannot_connect": "Could not connect or the API returned an unexpected response.",
-      "invalid_auth": "Authentication failed. Check the email, password, and API keys."
+      "invalid_auth": "Authentication failed. Check the email and password."
     },
     "abort": {
       "already_configured": "This Clever account is already configured."

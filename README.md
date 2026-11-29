@@ -9,11 +9,10 @@ Copy `custom_components/clever` into the `custom_components` directory of your
 Home Assistant configuration, restart Home Assistant, then add **Clever** from
 **Settings > Devices & services**.
 
-The config flow asks for the Clever account email and password, the Firebase
-web API key, and the backend API key used by the Clever mobile app. The backend
-key must include its authorization scheme (for example, `Basic ...`). These
-values are stored in the Home Assistant config entry; do not commit them to
-this repository or include them in logs.
+The config flow asks only for the Clever account email and password. The
+Firebase and backend client keys are bundled from the app's requests. Your
+account credentials are stored in the Home Assistant config entry; do not
+include them in logs.
 
 ## Switch behavior
 
